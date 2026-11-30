@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.13.3"
+VERSION = "2.13.4"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -1819,11 +1819,21 @@ def _open_upright(path, max_side):
         return im.copy()
 
 
+THUMB_WHY = {}          # library path -> plain-English reason a preview could not be made
+
+
 def thumb_file(dest, rel, size="sm"):
     """Path of a cached JPEG thumbnail for a library file (or None)."""
     dest = Path(dest).expanduser().resolve()
     src = (dest / rel).resolve()
-    if dest not in src.parents or not src.is_file() or src.suffix.lower() in VIDEO_EXT:
+    if dest not in src.parents:
+        THUMB_WHY[rel] = "This picture is outside the library folder."
+        return None
+    if not src.is_file():
+        THUMB_WHY[rel] = "The file is not in the library folder on this drive (it may not have finished copying, or was moved)."
+        return None
+    if src.suffix.lower() in VIDEO_EXT:
+        THUMB_WHY[rel] = "This is a video."
         return None
     px = 1800 if size == "lg" else 360
     cache = lib_dir(dest) / "thumbs" / size
@@ -1832,7 +1842,23 @@ def thumb_file(dest, rel, size="sm"):
     if not out.exists():
         try:
             _open_upright(src, px).save(out, "JPEG", quality=82 if size == "sm" else 88)
-        except Exception:
+        except Exception as e:
+            try:
+                n = src.stat().st_size
+            except Exception:
+                n = -1
+            if n == 0:
+                why = "The file is empty (0 bytes), so it cannot be shown."
+            elif src.suffix.lower() in (".heic", ".heif") and not HAVE_HEIF:
+                why = "This is an iPhone HEIC picture and the HEIC add-on is not working. Run Memory Lane Setup again to repair it."
+            else:
+                why = f"The picture could not be opened ({src.suffix.lower() or 'unknown type'}, {max(n, 0) // 1024} KB): {str(e)[:120]}"
+            THUMB_WHY[rel] = why
+            try:
+                with open(CONFIG_DIR / "memorylane.log", "a", encoding="utf-8") as lf:
+                    lf.write(f"{dt.datetime.now():%Y-%m-%d %H:%M:%S} preview failed: {rel}: {why}\n")
+            except Exception:
+                pass
             return None
     return out
 
@@ -2833,7 +2859,7 @@ class Handler(BaseHTTPRequestHandler):
             p = thumb_file(dest, q.get("p", [""])[0], "lg" if q.get("s", [""])[0] == "lg" else "sm") \
                 if dest else None
             if not p:
-                return self._send({"error": "no image"}, 404)
+                return self._send({"error": THUMB_WHY.get(q.get("p", [""])[0], "no image")}, 404)
             return self._send(p.read_bytes(), ctype="image/jpeg", cache=True)
         if u.path == "/api/video":
             try:

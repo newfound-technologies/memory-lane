@@ -1,4 +1,4 @@
-**What's new:** Face pictures on the People page now redraw themselves if they are missing, for example after moving the library to a new drive.
+**What's new:** When a picture can't be previewed, a clear placeholder is shown and tapping it says why.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.
