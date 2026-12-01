@@ -1,4 +1,4 @@
-**What's new:** When a picture can't be previewed, a clear placeholder is shown and tapping it says why.
+**What's new:** A "Get new photos now" button on Home checks your iCloud Photos folder right away, and shows the new photos to review.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.

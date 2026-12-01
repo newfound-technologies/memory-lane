@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.13.4"
+VERSION = "2.14.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -2715,6 +2715,17 @@ def _need_library(dest):
     return None
 
 
+def _record_batch(dest, started):
+    """Note which photos were added since `started`, so Memory Lane can offer to review them."""
+    if not catalog_exists(dest):
+        return
+    c = Catalog(dest)
+    try:
+        c.add_batch(started)
+    finally:
+        c.close()
+
+
 def _remember_run(stats, auto=False):
     cfg = load_config()
     cfg["last_run"] = {"time": dt.datetime.now().isoformat(timespec="minutes"),
@@ -2959,7 +2970,7 @@ class Handler(BaseHTTPRequestHandler):
             save_config(cfg)
             return self._send({"ok": True})
 
-        if path in ("/api/start", "/api/everything"):
+        if path in ("/api/start", "/api/everything", "/api/pull_now"):
             sources, err = _check_folders(body.get("sources", cfg.get("sources", [])), dest)
             if err:
                 return self._send(err)
@@ -2969,6 +2980,10 @@ class Handler(BaseHTTPRequestHandler):
                         "lookalikes": bool(body.get("lookalikes", cfg.get("lookalikes", True)))}
             cfg.update(settings)
             save_config(cfg)
+            if path == "/api/pull_now":
+                started = dt.datetime.now().isoformat(timespec="seconds")
+                return self._send(launch("pull", Pipeline(cfg),
+                                         lambda o: (_remember_run(o.stats), _record_batch(dest, started))))
             if path == "/api/everything":
                 return self._send(launch("everything", Pipeline(cfg),
                                          lambda o: _remember_run(o.stats)))

@@ -357,6 +357,9 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
       </div>
 
       <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+        <div class="card" style="margin:0"><h2>Get new photos now</h2><p class="hint">Your iPhone photos arrive in your iCloud Photos folder by themselves. This checks that folder right now and files anything new into your library, without waiting for the schedule.</p>
+          <button class="btn gold" id="bPull" style="margin:0" onclick="pullNow()">Get new photos now</button>
+          <p class="small" style="margin:12px 0 0">If a very recent photo is missing, open iCloud for Windows first and let it finish downloading, then click again.</p></div>
         <div class="card" style="margin:0"><h2>Waiting for you</h2><p class="hint">Things that need a quick look.</p><div id="todo" class="small">Nothing yet.</div></div>
         <div class="card" style="margin:0"><h2>Automatic runs</h2><p class="hint">New photos get filed on their own while you do other things.</p>
           <div id="schedHome" class="small">Loading…</div><button class="btn ghost" onclick="go('settings')">Change schedule</button></div>
@@ -559,6 +562,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>The version number is at the bottom of the left menu.</li></ul></div></details>
         <details><summary>Add new photos later</summary><div class="gb"><ul>
           <li>Put new photos in one of your photo folders and click <b>Organize everything</b> again. It only handles what is new.</li>
+          <li>Want your newest iPhone photos right now? Click <b>Get new photos now</b> on Home. It checks your photo folder (where iCloud puts your phone photos), files anything new, and shows you the new ones to look through. If a very recent photo is missing, open iCloud for Windows first and let it finish downloading.</li>
           <li>Want it hands-free? Settings → <b>Automatic runs</b> → tick the days you want (or click <b>Every day</b>), choose a time for each → <b>Turn on</b>.</li></ul></div></details>
         <details><summary>Places and “Show on map”</summary><div class="gb"><ul>
           <li>Photos taken with location turned on show the nearest town, for example “West Yellowstone, Montana”. A yellow 📍 tag on the picture shows the town, and you can search by it. If a photo has no location, or the wrong one, open the photo, type it in the box under the date, and click <b>Save place</b>.</li>
@@ -735,7 +739,7 @@ async function startOver(){
 }
 
 /* ---------- running jobs ---------- */
-const JOBS={everything:'Organizing everything','organize':'Organizing photos','organize-preview':'Preview (nothing is copied)',convert:'Converting iPhone photos',tags:'Adding smart tags',faces:'Finding people',verify:'Checking your originals'};
+const JOBS={pull:'Getting new photos',everything:'Organizing everything','organize':'Organizing photos','organize-preview':'Preview (nothing is copied)',convert:'Converting iPhone photos',tags:'Adding smart tags',faces:'Finding people',verify:'Checking your originals'};
 let timer=null,lastExtra=null,wasRunning=false;
 async function startJob(path,body){
   if(!cfg.dest&&!$('dest').value){go('settings');toast('Please choose your folders first.');return}
@@ -745,6 +749,7 @@ async function startJob(path,body){
   wasRunning=true;poll();
 }
 function runEverything(){startJob('/api/everything')}
+function pullNow(){startJob('/api/pull_now')}
 function previewOnly(){startJob('/api/start',{dry:true})}
 function runStep(path,body){startJob(path,body)}
 async function poll(){
@@ -766,6 +771,7 @@ async function poll(){
 }
 function finished(s){
   lastExtra=s.extra;showLast(s);toast((JOBS[s.job]||'Job')+' finished');
+  if(s.job==='pull'){try{sessionStorage.removeItem('mlbatch')}catch(e){}checkBatch().then(()=>{if(!batchMode)toast('No new photos right now')})}
   const p=(location.hash||'#home').slice(1);
   if(p==='home')loadHome();if(p==='people')loadPeople();if(p==='photos')search(true);if(p==='tools')showVerify(s.extra);
 }
@@ -787,7 +793,7 @@ async function checkBatch(){if(batchMode)return;let seen=false;try{seen=sessionS
   if(seen)return;const r=await api('/api/batch');if(!r.batch)return;openBatch(r.batch)}
 async function openBatch(b){batchMode=b;try{sessionStorage.setItem('mlbatch','1')}catch(e){}
   const el=$('page-photos');el.classList.add('on','dlg');$('dlgback').hidden=false;document.body.style.overflow='hidden';el.scrollTop=0;
-  $('batchTitle').textContent=fmt(b.n)+' new photo'+(b.n===1?'':'s')+' added by the automatic update';
+  $('batchTitle').textContent=fmt(b.n)+' new photo'+(b.n===1?'':'s')+' added';
   $('batchSub').textContent='Look through them here: delete, tag, name people or mark them done, just like on the Photos page. Only the new ones are shown.';
   tagFilter='';$('q').value='';$('person').value='';$('namedsel').value='';$('catsel').value='';items=[];
   await initPhotos()}
