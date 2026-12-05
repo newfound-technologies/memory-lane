@@ -804,6 +804,9 @@ function closeBatch(done){if(!batchMode)return;
   showPage();loadHome();toast(done?'All caught up. Those photos are marked as reviewed.':'Okay. It will ask again next time you open Memory Lane.')}
 async function loadHome(){
   const st=await api('/api/stats');loadSchedule();
+  if(!st||st.error){$('homesub').textContent='Memory Lane could not read your library just now. Check that your home server (the Z: drive) is on and reachable, then close and reopen Memory Lane.';
+    $('tiles').innerHTML=[['–','Photos'],['–','Videos'],['–','People named'],['–','Smart-tagged']].map(t=>`<div class="tile"><div class="n">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
+    $('todo').textContent='';return}
   api('/api/addons').then(a=>{const m=[];if(!a.heic)m.push('iPhone (HEIC) photos');if(!a.tags)m.push('Smart tags');if(!a.faces)m.push('Find people');if(a.places===false)m.push('Photo locations');
     const el=$('addonnote');if(m.length){el.style.display='block';el.innerHTML='<b>Needs attention:</b> '+m.join(', ')+' will not work yet because an add-on did not install. Close Memory Lane and open it again. If this message stays, run the Memory Lane Setup file again (it repairs the add-ons). Everything else works.'}else el.style.display='none'});
   await loadConfig();
@@ -814,7 +817,8 @@ async function loadHome(){
   if(need&&!wzSeen)wzOpen();
   if(st.empty){
     $('tiles').innerHTML=[['0','Photos'],['0','Videos'],['0','People named'],['0','Smart-tagged']].map(t=>`<div class="tile"><div class="n">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');
-    $('todo').textContent='Run “Organize everything” to build your library.';return;
+    if(st.missing)$('homesub').textContent='Your library drive can not be reached right now. Check that your home server (the Z: drive) is on, then close and reopen Memory Lane.';
+    $('todo').textContent=st.missing?'Nothing is lost. Your photos are safe on the server; they just can not be reached at the moment.':'Run “Organize everything” to build your library.';return;
   }
   $('tiles').innerHTML=[[fmt(st.photos),'Photos',"browseAll('')"],[fmt(st.videos),'Videos',"browseAll('Videos')"],[fmt(st.people),'People named',"go('people')"],[fmt(st.tagged),'Smart-tagged','']]
     .map(t=>`<div class="tile${t[2]?' link':''}"${t[2]?` onclick="${t[2]}" title="Click to see them"`:''}><div class="n">${t[0]}</div><div class="l">${t[1]}</div></div>`).join('');

@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.14.0"
+VERSION = "2.14.1"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -228,13 +228,21 @@ def lib_dir(dest):
     return d
 
 
+def _exists(p):
+    """Path.exists() that treats an unreachable network drive as 'not there' instead of crashing."""
+    try:
+        return Path(p).expanduser().exists()
+    except OSError:
+        return False
+
+
 def catalog_exists(dest):
     dest = Path(dest).expanduser()
     if not str(dest).strip() or str(dest) == ".":
         return False
     sync = dest / ".photokeeper"
-    return ((lib_dir(dest) / "catalog_v2.db").exists() or (sync / "catalog_v2.db").exists()
-            or (sync / "catalog_backup.db").exists())
+    return (_exists(lib_dir(dest) / "catalog_v2.db") or _exists(sync / "catalog_v2.db")
+            or _exists(sync / "catalog_backup.db"))
 
 
 class Catalog:
@@ -2599,7 +2607,7 @@ def run_auto():
     if not srcs or not cfg.get("dest"):
         note("Skipped: no folders saved yet. Open Memory Lane and run it once first.")
         return
-    if not any(Path(s).is_dir() for s in srcs) or not Path(cfg["dest"]).parent.exists():
+    if not any(Path(s).is_dir() for s in srcs) or not _exists(Path(cfg["dest"]).parent):
         note("Skipped: the photo folders or the library drive are not available right now.")
         return
     try:
@@ -2693,8 +2701,8 @@ def check_for_update():
 
 
 def library_missing(dest):
-    """True when a library folder is set but no longer exists (deleted or drive unplugged)."""
-    return bool(str(dest).strip()) and not Path(dest).expanduser().exists()
+    """True when a library folder is set but cannot be reached (deleted, drive unplugged, server off)."""
+    return bool(str(dest).strip()) and not _exists(dest)
 
 
 def reset_library(dest):
@@ -2821,7 +2829,7 @@ class Handler(BaseHTTPRequestHandler):
         dest = self._dest()
         if u.path == "/api/config":
             cfg = load_config()
-            cfg["missing"] = [x for x in cfg.get("sources", []) if x and not Path(x).exists()]
+            cfg["missing"] = [x for x in cfg.get("sources", []) if x and not _exists(x)]
             cfg["dest_missing"] = library_missing(cfg.get("dest", "")) and catalog_exists(cfg.get("dest", ""))
             return self._send(cfg)
         if u.path == "/api/status":
