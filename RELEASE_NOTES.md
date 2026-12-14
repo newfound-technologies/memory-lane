@@ -1,4 +1,4 @@
-**What's new:** Added a support and feedback email address to the User guide.
+**What's new:** One-click updates. When a new version is ready, click Update now and Memory Lane downloads it, installs it, and reopens by itself.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.

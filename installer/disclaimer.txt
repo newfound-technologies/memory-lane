@@ -4,7 +4,7 @@ Please read this notice.
 
 This is a test version. Memory Lane is shared free with family and friends to try and to give feedback. It is not for sale and is not for commercial use.
 
-Your photos stay on your computer. Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time and checking with GitHub whether a newer version exists. Neither one sends any information about you or your photos.
+Your photos stay on your computer. Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time, checking with GitHub whether a newer version exists, and, only when you click Update now, downloading the new version from GitHub. None of these sends any information about you or your photos.
 
 Your original photos are never changed. Memory Lane only copies them. Even so, because this is a test version, please keep your own backup of anything you cannot replace.
 

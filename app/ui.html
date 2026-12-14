@@ -331,7 +331,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
   </aside>
 
   <main>
-    <div id="updbar" hidden><span id="updTxt"></span><span style="flex:1"></span><a class="btn primary" id="updGo" target="_blank" rel="noopener" style="margin:0;text-decoration:none">Download it</a><button class="btn ghost" style="margin:0" onclick="updLater()">Not now</button></div>
+    <div id="updbar" hidden><span id="updTxt"></span><span style="flex:1"></span><button class="btn primary" id="updNow" onclick="updateNow()" style="margin:0;display:none">Update now</button><a class="btn primary" id="updGo" target="_blank" rel="noopener" style="margin:0;text-decoration:none">Download it</a><button class="btn ghost" id="updLaterBtn" style="margin:0" onclick="updLater()">Not now</button></div>
     <div id="jobbar"><div class="in">
       <div class="info"><div class="what" id="jwhat"></div><div class="meta" id="jmeta"></div><div class="bar" id="jbarwrap"><div id="jfill"></div></div></div>
       <button class="btn ghost" id="jstop" style="margin:0">Pause</button>
@@ -562,7 +562,9 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>Your original photos are never changed by a run. New photos are added to the library, and the next time you open Memory Lane a window shows only those new ones.</li></ul><div class="gimg"><img src="/guide/automatic.jpg" alt="Settings, Automatic runs: pick the days and the time." loading="lazy"><span>Settings, Automatic runs: pick the days and the time.</span></div></div></details>
         <details><summary>Update Memory Lane</summary><div class="gb"><ul>
           <li>When a newer version is ready, a green bar appears at the top. Your photos and library are not touched by an update.</li>
-          <li>Close Memory Lane, then click <b>Download it</b>. This opens the Memory Lane download page. Click <b>Download Memory Lane</b>, choose <b>Open</b>, and follow the steps.</li>
+          <li>Click <b>Update now</b>. Memory Lane downloads the new version, installs it by itself, closes, and reopens in a minute or two. Please do not turn off the computer while it works.</li>
+          <li>If the bar shows <b>Download it</b> instead (for example, on a very old version), close Memory Lane, click it, then on the download page click <b>Download Memory Lane</b>, choose <b>Open</b>, and follow the steps.</li>
+          <li>Update now will wait if Memory Lane is in the middle of a job. Let it finish (or pause it) first.</li>
           <li><b>Not now</b> hides the bar until the next time you open Memory Lane.</li>
           <li>The version number is at the bottom of the left menu.</li></ul></div></details>
         <details><summary>Add new photos later</summary><div class="gb"><ul>
@@ -573,7 +575,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>Photos taken with location turned on show the nearest town, for example “West Yellowstone, Montana”. A yellow 📍 tag on the picture shows the town, and you can search by it. If a photo has no location, or the wrong one, open the photo, type it in the box under the date, and click <b>Save place</b>.</li>
           <li>It is worked out on your computer; nothing is sent anywhere. “Show on map” opens the map only when you click it.</li>
           <li>Photos with no location stored (screenshots, location turned off) simply show no place.</li></ul></div></details>
-        <details><summary>About this test version</summary><div class="gb"><ul><li><b>This is a test version.</b> Memory Lane is shared free with family and friends to try and to give feedback. It is not for sale and is not for commercial use.</li><li><b>Your photos stay on your computer.</b> Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time and checking with GitHub whether a newer version exists. Neither one sends any information about you or your photos.</li><li><b>Your original photos are never changed.</b> Memory Lane only copies them. Even so, because this is a test version, please keep your own backup of anything you cannot replace.</li><li><b>Provided as is.</b> There is no warranty of any kind, and no promise that it will be error-free or keep working. To the fullest extent the law allows, the author is not responsible for any loss of photos, data or time, or any other damage, from using it. Features may change or stop at any time, and no support is promised.</li><li><b>Agreement.</b> By installing or using Memory Lane you agree to these terms. Feedback is welcome and may be used to improve the program.</li><li>© 2026 Scott Arnett. All rights reserved.</li></ul></div></details>
+        <details><summary>About this test version</summary><div class="gb"><ul><li><b>This is a test version.</b> Memory Lane is shared free with family and friends to try and to give feedback. It is not for sale and is not for commercial use.</li><li><b>Your photos stay on your computer.</b> Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time, checking with GitHub whether a newer version exists, and, only when you click Update now, downloading the new version from GitHub. None of these sends any information about you or your photos.</li><li><b>Your original photos are never changed.</b> Memory Lane only copies them. Even so, because this is a test version, please keep your own backup of anything you cannot replace.</li><li><b>Provided as is.</b> There is no warranty of any kind, and no promise that it will be error-free or keep working. To the fullest extent the law allows, the author is not responsible for any loss of photos, data or time, or any other damage, from using it. Features may change or stop at any time, and no support is promised.</li><li><b>Agreement.</b> By installing or using Memory Lane you agree to these terms. Feedback is welcome and may be used to improve the program.</li><li>© 2026 Scott Arnett. All rights reserved.</li></ul></div></details>
         <details><summary>If something goes wrong</summary><div class="gb"><ul>
           <li><b>A yellow notice says an add-on is missing:</b> close Memory Lane and run <b>Memory Lane Setup</b> again.</li>
           <li><b>It seems stuck:</b> click <b>Pause</b>, then start the step again. It picks up where it left off.</li>
@@ -620,7 +622,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
         <button class="btn danger" onclick="startOver()">Start over</button>
       </div>
       <div class="card">
-        <h2>About this test version</h2><p class="hint"><b>Memory Lane is a test version, shared free with family and friends.</b> Your photos stay on your computer: nothing is uploaded anywhere, and the only internet use is installing add-ons and checking for a newer version. Your original photos are never changed, but please keep your own backup. Provided as is, with no warranty or promise of support. By using it you agree to these terms. Open the User guide for the full notice. © 2026 Scott Arnett.</p>
+        <h2>About this test version</h2><p class="hint"><b>Memory Lane is a test version, shared free with family and friends.</b> Your photos stay on your computer: nothing is uploaded anywhere, and the only internet use is installing add-ons, checking for a newer version, and downloading an update when you click Update now. Your original photos are never changed, but please keep your own backup. Provided as is, with no warranty or promise of support. By using it you agree to these terms. Open the User guide for the full notice. © 2026 Scott Arnett.</p>
       </div>
     </section>
   </main>
@@ -795,8 +797,21 @@ $('jstop').onclick=async()=>{await api('/api/stop',{});toast('Pausing… it will
 let batchMode=null;
 async function checkUpdate(){try{const r=await api('/api/update_check');if(!r||!r.available)return;
   let skip='';try{skip=localStorage.getItem('mlupd')||''}catch(e){}if(skip===r.version)return;
-  window._updv=r.version;$('updTxt').innerHTML='<b>Memory Lane '+esc(r.version)+' is ready.</b> Close Memory Lane first, then run the new installer. Your photos stay as they are.';
-  $('updGo').href=r.url;$('updbar').hidden=false}catch(e){}}
+  window._updv=r.version;
+  if(r.auto){$('updTxt').innerHTML='<b>Memory Lane '+esc(r.version)+' is ready.</b> Click Update now. It installs by itself and reopens in a minute or two. Your photos stay as they are.';$('updNow').style.display='';$('updGo').style.display='none'}
+  else{$('updTxt').innerHTML='<b>Memory Lane '+esc(r.version)+' is ready.</b> Close Memory Lane first, then run the new installer. Your photos stay as they are.';$('updGo').href=r.url}
+  window._updurl=r.url;$('updbar').hidden=false}catch(e){}}
+async function updateNow(){const r=await api('/api/update_now',{});
+  if(r&&r.error){toast(r.error);return}
+  $('updNow').style.display='none';$('updLaterBtn').style.display='none';$('updTxt').innerHTML='<b>Updating...</b> Please keep this window open.';
+  const t=setInterval(async()=>{const st=await api('/api/update_state');if(!st||!st.state){
+      clearInterval(t);$('updbar').style.background='#fff';
+      $('updTxt').innerHTML='<b>Memory Lane is installing the update.</b> This window will stop working and Memory Lane will reopen by itself in a minute or two. You can close this window. If nothing opens after five minutes, use the Memory Lane icon on your desktop.';return}
+    if(st.state==='downloading')$('updTxt').innerHTML='<b>Downloading the new version... '+st.pct+'%</b>';
+    else if(st.state==='installing')$('updTxt').innerHTML='<b>Installing.</b> Memory Lane will close and reopen by itself. This takes a minute or two.';
+    else if(st.state==='dryrun')$('updTxt').innerHTML='<b>(test) The installer would start now.</b>';
+    else if(st.state==='error'){clearInterval(t);$('updTxt').innerHTML='<b>'+esc(st.msg)+'</b>';$('updNow').style.display='';$('updLaterBtn').style.display='';$('updGo').style.display='';$('updGo').href=window._updurl||'#'}
+  },700)}
 function updLater(){try{localStorage.setItem('mlupd',window._updv||'')}catch(e){}$('updbar').hidden=true}
 async function checkBatch(){if(batchMode)return;let seen=false;try{seen=sessionStorage.getItem('mlbatch')}catch(e){}
   if(seen)return;const r=await api('/api/batch');if(!r.batch)return;openBatch(r.batch)}

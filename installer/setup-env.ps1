@@ -1,5 +1,5 @@
 # Memory Lane - prepares the private Python environment. Run by the installer; safe to run again.
-param([string]$InstallDir)
+param([string]$InstallDir, [switch]$Update)
 $ErrorActionPreference = "Continue"
 $ProgressPreference = "SilentlyContinue"
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
@@ -20,8 +20,16 @@ function Find-Python {
     return $null
 }
 
+$venv = Join-Path $InstallDir "venv"
+$vpy = Join-Path $venv "Scripts\python.exe"
+$fast = $false
+if ($Update -and (Test-Path $vpy)) {
+    try { & $vpy -c "import sys" 2>$null; if ($LASTEXITCODE -eq 0) { $fast = $true } } catch {}
+}
+if ($fast) { Say "Updating Memory Lane. Everything it needs is already here, so this is quick." }
+
 Say "Looking for Python..."
-$py = Find-Python
+if ($fast) { $py = $vpy } else { $py = Find-Python }
 if (-not $py) {
     Say "Python is not on this computer yet. Downloading it (about 25 MB)..."
     $url = "https://www.python.org/ftp/python/3.12.10/python-3.12.10-amd64.exe"
@@ -41,8 +49,6 @@ if (-not $py) {
 }
 Say "Using Python at $py"
 
-$venv = Join-Path $InstallDir "venv"
-$vpy = Join-Path $venv "Scripts\python.exe"
 if (-not (Test-Path $vpy)) {
     Say "Creating Memory Lane's own private Python folder..."
     & $py -m venv $venv
@@ -53,8 +59,10 @@ if (-not (Test-Path $vpy)) {
 }
 
 $app = Join-Path $InstallDir "app"
-Say "Updating the installer tools..."
-& $vpy -m pip install --disable-pip-version-check -q --upgrade pip 2>&1 | ForEach-Object { Say $_ }
+if (-not $fast) {
+    Say "Updating the installer tools..."
+    & $vpy -m pip install --disable-pip-version-check -q --upgrade pip 2>&1 | ForEach-Object { Say $_ }
+}
 
 Say "Installing the basic parts (photos and iPhone pictures)..."
 & $vpy -m pip install --disable-pip-version-check -q -r (Join-Path $app "requirements.txt") 2>&1 | ForEach-Object { Say $_ }

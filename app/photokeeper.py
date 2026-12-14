@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.15.2"
+VERSION = "2.16.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -2693,11 +2693,90 @@ def check_for_update():
         tag = str(d.get("tag_name", ""))
         if tag and _vtuple(tag) > _vtuple(VERSION):
             out = {"available": True, "version": tag.lstrip("vV"),
-                   "url": DOWNLOAD_PAGE}
+                   "url": DOWNLOAD_PAGE, "auto": False}
+            for a in d.get("assets") or []:
+                if a.get("name") == "Memory-Lane-Setup.exe" and a.get("browser_download_url"):
+                    dig = str(a.get("digest") or "")
+                    _UPD["asset"] = {"url": a["browser_download_url"], "size": int(a.get("size") or 0),
+                                     "sha256": dig.split(":", 1)[1].lower() if dig.startswith("sha256:") else ""}
+                    out["auto"] = _can_self_update()
+                    break
     except Exception:
         pass
     _UPD["t"], _UPD["v"] = time.time(), out
     return out
+
+
+def _can_self_update():
+    return (os.name == "nt" or bool(os.environ.get("MEMORYLANE_UPDATE_DRYRUN"))) and bool(_UPD.get("asset"))
+
+
+UPDATE = {"state": "idle", "pct": 0, "msg": ""}
+
+
+def _update_error(msg):
+    UPDATE.update(state="error", msg=msg)
+
+
+def start_update():
+    """Download the new installer, then run it quietly and reopen Memory Lane. Windows only."""
+    if UPDATE["state"] in ("downloading", "installing"):
+        return {"ok": True}
+    if STATE["running"]:
+        return {"error": "Memory Lane is busy with a job. Please wait for it to finish (or pause it), then click Update now."}
+    a = _UPD.get("asset")
+    if not a or not _can_self_update():
+        return {"error": "This update has to be installed from the download page."}
+    dry = bool(os.environ.get("MEMORYLANE_UPDATE_DRYRUN"))
+    if not dry and not a["url"].startswith(f"https://github.com/{UPDATE_REPO}/releases/download/"):
+        return {"error": "This update has to be installed from the download page."}
+    UPDATE.update(state="downloading", pct=0, msg="Downloading the new version...")
+
+    def work():
+        import tempfile, urllib.request
+        try:
+            folder = Path(tempfile.gettempdir()) / "MemoryLaneUpdate"
+            shutil.rmtree(folder, ignore_errors=True)
+            folder.mkdir(parents=True, exist_ok=True)
+            exe = folder / "Memory-Lane-Setup.exe"
+            req = urllib.request.Request(a["url"], headers={"User-Agent": "MemoryLane-update"})
+            h = hashlib.sha256()
+            got = 0
+            with urllib.request.urlopen(req, timeout=30) as r, open(exe, "wb") as f:
+                total = int(r.headers.get("Content-Length") or a["size"] or 0)
+                while True:
+                    chunk = r.read(256 * 1024)
+                    if not chunk:
+                        break
+                    f.write(chunk)
+                    h.update(chunk)
+                    got += len(chunk)
+                    if total:
+                        UPDATE["pct"] = min(99, int(got * 100 / total))
+            if a["size"] and got != a["size"]:
+                return _update_error("The download did not finish correctly. Please try again.")
+            if a["sha256"] and h.hexdigest() != a["sha256"]:
+                return _update_error("The download did not pass its safety check, so it was not installed. Please try again later.")
+            if exe.read_bytes()[:2] != b"MZ":
+                return _update_error("The download was not a valid installer, so it was not installed.")
+            UPDATE.update(state="installing", pct=100, msg="Installing. Memory Lane will close and reopen by itself.")
+            if dry:
+                UPDATE.update(state="dryrun", msg="dry run: installer would start now")
+                return
+            import subprocess
+            flags = 0x00000008 | 0x00000200 | 0x08000000      # DETACHED_PROCESS | NEW_PROCESS_GROUP | NO_WINDOW
+            subprocess.Popen([str(exe), "/S", "/UPDATE"], creationflags=flags, close_fds=True, cwd=str(folder))
+            time.sleep(1.5)
+            try:
+                RUNNING_FILE.unlink()
+            except OSError:
+                pass
+            os._exit(0)
+        except Exception as e:
+            _update_error("The update could not be downloaded. Check the internet connection and try again. (" + str(e)[:80] + ")")
+
+    threading.Thread(target=work, daemon=True).start()
+    return {"ok": True}
 
 
 def library_missing(dest):
@@ -2809,6 +2888,8 @@ class Handler(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         if u.path == "/api/update_check":
             return self._send(check_for_update())
+        if u.path == "/api/update_state":
+            return self._send(UPDATE)
         if u.path == "/api/alive":      # lets a second launch find the copy that is already open
             return self._send({"app": APP_NAME, "version": VERSION})
         if u.path.startswith("/guide/") and u.path.endswith(".jpg"):   # pictures for the User guide
@@ -2976,6 +3057,9 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         cfg = load_config()
         dest = body.get("dest") or cfg.get("dest", "")
+
+        if path == "/api/update_now":
+            return self._send(start_update())
 
         if path == "/api/config":
             for k in ("sources", "dest", "naming", "heic_folder", "lookalikes"):

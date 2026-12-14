@@ -9,6 +9,7 @@ Unicode true
 Name "Memory Lane"
 OutFile "Memory-Lane-Setup.exe"
 InstallDir "$LOCALAPPDATA\Memory Lane"
+InstallDirRegKey HKCU "Software\Memory Lane" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 BrandingText "Memory Lane ${VERSION}"
@@ -45,21 +46,41 @@ Function LaunchApp
   Exec '"$INSTDIR\venv\Scripts\pythonw.exe" "$INSTDIR\app\photokeeper.py" --app'
 FunctionEnd
 
+Function .onInstSuccess
+  IfSilent 0 +2
+  Call LaunchApp
+FunctionEnd
+
+Function .onInstFailed
+  IfSilent 0 +2
+  Call LaunchApp
+FunctionEnd
+
 Section "Memory Lane (required)" SecMain
   SectionIn RO
+  SetOutPath "$INSTDIR"
+  File "stop-app.ps1"
+  DetailPrint "Closing Memory Lane if it is open..."
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\stop-app.ps1" -InstallDir "$INSTDIR"'
+  Pop $0
   SetOutPath "$INSTDIR\app"
   File /r "stage\app\*.*"
   SetOutPath "$INSTDIR"
   File "setup-env.ps1"
 
+  StrCpy $1 ""
+  ${If} ${FileExists} "$INSTDIR\venv\Scripts\python.exe"
+    StrCpy $1 " -Update"
+  ${EndIf}
   DetailPrint "Setting up Memory Lane. The first time this can take several minutes."
-  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\setup-env.ps1" -InstallDir "$INSTDIR"'
+  nsExec::ExecToLog 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\setup-env.ps1" -InstallDir "$INSTDIR"$1'
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP|MB_OK "Memory Lane could not finish setting up (code $0).$\r$\n$\r$\nMake sure this computer is online, then run this Setup again. The details are in the list on the previous screen."
+    MessageBox MB_ICONSTOP|MB_OK "Memory Lane could not finish setting up (code $0).$\r$\n$\r$\nMake sure this computer is online, then run this Setup again. The details are in the list on the previous screen." /SD IDOK
     Abort
   ${EndIf}
 
+  WriteRegStr HKCU "Software\Memory Lane" "InstallDir" "$INSTDIR"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MemoryLane" "DisplayName" "Memory Lane"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MemoryLane" "DisplayVersion" "${VERSION}"
@@ -92,5 +113,6 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Memory Lane.lnk"
   RMDir /r "$INSTDIR"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\MemoryLane"
+  DeleteRegKey HKCU "Software\Memory Lane"
   MessageBox MB_ICONINFORMATION|MB_OK "Memory Lane was removed.$\r$\n$\r$\nYour photos and your library folder were not touched."
 SectionEnd
