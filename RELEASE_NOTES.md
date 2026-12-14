@@ -1,4 +1,4 @@
-**What's new:** If the home server drive can't be reached, Home now says so clearly instead of showing zeros, and recovers when the drive is back.
+**What's new:** Now "free for family and friends", with a short test-version notice in the installer, Settings and the User guide.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.

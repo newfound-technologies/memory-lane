@@ -326,7 +326,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
       <button data-p="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.4-2.8 4.1"/><circle cx="12" cy="17.6" r=".6" fill="currentColor"/></svg>User guide</button>
       <button data-p="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
     </nav>
-    <div class="foot"><div class="credit">Designed and Built by<br><b style="color:#fff;font-weight:600">Scott Arnett</b><br>Free use for family</div>Version __VERSION__<br>Everything stays on this computer.</div>
+    <div class="foot"><div class="credit">Designed and Built by<br><b style="color:#fff;font-weight:600">Scott Arnett</b><br>Free for family and friends<br>Test version</div>Version __VERSION__<br>Everything stays on this computer.</div>
   </aside>
 
   <main>
@@ -568,6 +568,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>Photos taken with location turned on show the nearest town, for example “West Yellowstone, Montana”. A yellow 📍 tag on the picture shows the town, and you can search by it. If a photo has no location, or the wrong one, open the photo, type it in the box under the date, and click <b>Save place</b>.</li>
           <li>It is worked out on your computer; nothing is sent anywhere. “Show on map” opens the map only when you click it.</li>
           <li>Photos with no location stored (screenshots, location turned off) simply show no place.</li></ul></div></details>
+        <details><summary>About this test version</summary><div class="gb"><ul><li><b>This is a test version.</b> Memory Lane is shared free with family and friends to try and to give feedback. It is not for sale and is not for commercial use.</li><li><b>Your photos stay on your computer.</b> Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time and checking with GitHub whether a newer version exists. Neither one sends any information about you or your photos.</li><li><b>Your original photos are never changed.</b> Memory Lane only copies them. Even so, because this is a test version, please keep your own backup of anything you cannot replace.</li><li><b>Provided as is.</b> There is no warranty of any kind, and no promise that it will be error-free or keep working. To the fullest extent the law allows, the author is not responsible for any loss of photos, data or time, or any other damage, from using it. Features may change or stop at any time, and no support is promised.</li><li><b>Agreement.</b> By installing or using Memory Lane you agree to these terms. Feedback is welcome and may be used to improve the program.</li><li>© 2026 Scott Arnett. All rights reserved.</li></ul></div></details>
         <details><summary>If something goes wrong</summary><div class="gb"><ul>
           <li><b>A yellow notice says an add-on is missing:</b> close Memory Lane and run <b>Memory Lane Setup</b> again.</li>
           <li><b>It seems stuck:</b> click <b>Pause</b>, then start the step again. It picks up where it left off.</li>
@@ -612,6 +613,9 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
       <div class="card">
         <h2>Start over</h2><p class="hint">Makes Memory Lane forget this library: the saved folders, search index, tags, faces and names. <b>Your photos and folders are not touched or deleted.</b> Use this after you have deleted the library to begin again.</p>
         <button class="btn danger" onclick="startOver()">Start over</button>
+      </div>
+      <div class="card">
+        <h2>About this test version</h2><p class="hint"><b>Memory Lane is a test version, shared free with family and friends.</b> Your photos stay on your computer: nothing is uploaded anywhere, and the only internet use is installing add-ons and checking for a newer version. Your original photos are never changed, but please keep your own backup. Provided as is, with no warranty or promise of support. By using it you agree to these terms. Open the User guide for the full notice. © 2026 Scott Arnett.</p>
       </div>
     </section>
   </main>

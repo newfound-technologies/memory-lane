@@ -17,7 +17,7 @@ VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Memory Lane"
 VIAddVersionKey "FileDescription" "Memory Lane family photo library"
 VIAddVersionKey "FileVersion" "${VERSION}"
-VIAddVersionKey "LegalCopyright" "Private family software"
+VIAddVersionKey "LegalCopyright" "(c) 2026 Scott Arnett. Test version."
 
 !define MUI_ICON "stage\app\memorylane.ico"
 !define MUI_UNICON "stage\app\memorylane.ico"
@@ -30,7 +30,10 @@ VIAddVersionKey "LegalCopyright" "Private family software"
 !define MUI_FINISHPAGE_RUN_TEXT "Open Memory Lane now"
 !define MUI_FINISHPAGE_RUN_FUNCTION LaunchApp
 
+!define MUI_LICENSEPAGE_TEXT_TOP "Memory Lane is a test version. Please read this notice."
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "If you accept the notice, click I Agree to continue."
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "disclaimer.txt"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH

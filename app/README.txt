@@ -180,3 +180,11 @@ IF YOU USED AN EARLIER VERSION: delete the old test "Photo Library" folder
 and run again. Your originals were never touched.
 
 STILL TO COME: your wife's Google photos (Google Takeout import).
+
+ABOUT THIS TEST VERSION
+- This is a test version. Memory Lane is shared free with family and friends to try and to give feedback. It is not for sale and is not for commercial use.
+- Your photos stay on your computer. Memory Lane does not upload your photos, tags, names or any other information anywhere. It reads the folders you choose and saves the organized library in the folder you choose. The only things it uses the internet for are installing its add-ons the first time and checking with GitHub whether a newer version exists. Neither one sends any information about you or your photos.
+- Your original photos are never changed. Memory Lane only copies them. Even so, because this is a test version, please keep your own backup of anything you cannot replace.
+- Provided as is. There is no warranty of any kind, and no promise that it will be error-free or keep working. To the fullest extent the law allows, the author is not responsible for any loss of photos, data or time, or any other damage, from using it. Features may change or stop at any time, and no support is promised.
+- Agreement. By installing or using Memory Lane you agree to these terms. Feedback is welcome and may be used to improve the program.
+(c) 2026 Scott Arnett. All rights reserved.
