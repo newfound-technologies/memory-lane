@@ -1,4 +1,4 @@
-**What's new:** The User guide now has screenshots, plus a new Automatic runs section. An illustrated Install & Quick-Start Guide (PDF) is on the download page.
+**What's new:** Added a support and feedback email address to the User guide.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.
