@@ -37,6 +37,7 @@
 .page>header .sub a{color:var(--brand);font-weight:600}
 .guide .gb{padding:0 26px 18px 44px;font-size:17px;line-height:1.55;color:var(--ink)}
 .guide .gb ol,.guide .gb ul{margin:8px 0 8px 20px;padding:0}.guide .gb li{margin:5px 0}
+.guide .gimg{margin:12px 0;text-align:center}.guide .gimg img{max-width:100%;border-radius:12px;border:1px solid rgba(14,28,47,.12);box-shadow:0 6px 22px rgba(14,28,47,.18)}.guide .gimg span{display:block;font-size:14px;color:#5b7080;margin-top:6px}
 .guide .tip{background:#eef6f7;border-left:4px solid var(--brand);padding:10px 14px;border-radius:8px;margin:10px 0;font-size:16px}
 @media print{.side,#splash,#wz,.noprint,.toast{display:none!important}main{padding:0!important}.guide details{box-shadow:none;border:1px solid #ccc;break-inside:avoid}.guide details>*{display:block!important}}
 #splash svg.hw{width:min(700px,84vw);height:auto;overflow:visible;margin-top:6px;animation:none;filter:drop-shadow(0 4px 18px rgba(0,0,0,.35))}
@@ -503,7 +504,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <ol><li><b>Tell Memory Lane where your photos are.</b> Pick every folder that has photos or videos, and choose where the clean library should go (for example a folder on your home server drive). You do this on the first screen, or later in <b>Settings</b>.</li>
           <li><b>Click “Organize everything” on Home.</b> It copies your photos into the library, sorted by year and month, skips exact duplicates, converts iPhone photos, adds smart tags, finds places and finds faces.</li>
           <li><b>Name the people.</b> Open <b>People</b> and type a name under each face group.</li></ol>
-          <div class="tip">Your original photos are never changed, moved or deleted. Memory Lane only makes copies.</div></div></details>
+          <div class="gimg"><img src="/guide/settings.jpg" alt="Settings: add the folders with your photos, then choose where the library goes." loading="lazy"><span>Settings: add the folders with your photos, then choose where the library goes.</span></div><div class="gimg"><img src="/guide/home.jpg" alt="Home: click Organize everything." loading="lazy"><span>Home: click Organize everything.</span></div><div class="tip">Your original photos are never changed, moved or deleted. Memory Lane only makes copies.</div></div></details>
         <details><summary>What each page is for</summary><div class="gb"><ul>
           <li><b>Home</b>: your totals, the big Organize button, and anything waiting for you. Click the Photos number to see everything as small pictures.</li>
           <li><b>Photos</b>: search, filter and open your pictures. Select several to tag, rename, move or delete them.</li>
@@ -523,14 +524,14 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>Type in the search box: a name, a year, a month, a place (“montana”), or what is in the picture (“beach”, “birthday”).</li>
           <li>Click a tag button under the search box to see only that tag.</li>
           <li>Use the kind list to show only Photos, Screenshots, Videos or iPhone photos.</li>
-          <li>The <b>Person</b> list shows one person’s photos.</li></ul></div></details>
+          <li>The <b>Person</b> list shows one person’s photos.</li></ul><div class="gimg"><img src="/guide/photos.jpg" alt="Photos: search, filter, and see tags and names on each picture." loading="lazy"><span>Photos: search, filter, and see tags and names on each picture.</span></div></div></details>
         <details><summary>Fix a tag, a name or a file name</summary><div class="gb"><ul>
           <li><b>One photo:</b> click it. You can add or remove tags, rename the file, fix a face’s name, and see where it was taken.</li>
           <li><b>Sort a group:</b> click a tag button (like <b>kids</b>) to see just that group, click <b>Select photos</b>, pick the ones that belong together, type a new tag and/or a person's name, and click <b>Apply &amp; finish</b>. Only the photos you picked change; the rest of the group stays as it is.</li>
           <li><b>Many photos:</b> click <b>Select photos</b>, click the pictures, then type a tag or name, rename them, or move them. Click <b>Apply &amp; finish</b> when you are done.</li>
           <li><b>Set where photos were taken:</b> click <b>Select photos</b>, click the pictures, type the town in the <b>Where taken</b> box and click <b>Set place</b>. Only the place changes. For one photo, open it, type the place in the box under the date and click <b>Save place</b>.</li>
           <li><b>Take a tag off:</b> select the photos, type the tag and click <b>Remove tag</b>. In one photo, click the ✕ next to the tag.</li>
-          <li><b>Undo a rename:</b> Tools → Undo last rename.</li></ul></div></details>
+          <li><b>Undo a rename:</b> Tools → Undo last rename.</li></ul><div class="gimg"><img src="/guide/select.jpg" alt="Click Select photos, tick several pictures, then tag, rename, move or delete them together." loading="lazy"><span>Click Select photos, tick several pictures, then tag, rename, move or delete them together.</span></div><div class="gimg"><img src="/guide/lightbox.jpg" alt="Click a single picture to open it large and add a place, tags or a person." loading="lazy"><span>Click a single picture to open it large and add a place, tags or a person.</span></div></div></details>
         <details><summary>Delete photos and get them back</summary><div class="gb"><ul>
           <li>Select the photos and click <b>Delete</b>. They go to a trash folder inside the library; nothing is erased yet.</li>
           <li>Changed your mind? Click <b>Deleted photos</b>, select them and click <b>Restore</b>.</li>
@@ -555,6 +556,10 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li>When an automatic run adds photos, the next time you open Memory Lane a window shows only those new photos.</li>
           <li>Tag them, name them, set where they were taken, or delete the ones you do not want.</li>
           <li>Click <b>Finished reviewing</b> when you are done. <b>Close for now</b> keeps it for next time.</li></ul></div></details>
+        <details><summary>Automatic runs</summary><div class="gb"><ul>
+          <li>Open <b>Settings</b> and find <b>Automatic runs</b>. Tick the days you want and choose a time for each. <b>Every day</b> and <b>Weekdays</b> set them all at once.</li>
+          <li>Click <b>Turn on</b>. If the computer is asleep it wakes up for the run; if it was off, it catches up the next time you turn it on.</li>
+          <li>Your original photos are never changed by a run. New photos are added to the library, and the next time you open Memory Lane a window shows only those new ones.</li></ul><div class="gimg"><img src="/guide/automatic.jpg" alt="Settings, Automatic runs: pick the days and the time." loading="lazy"><span>Settings, Automatic runs: pick the days and the time.</span></div></div></details>
         <details><summary>Update Memory Lane</summary><div class="gb"><ul>
           <li>When a newer version is ready, a green bar appears at the top. Your photos and library are not touched by an update.</li>
           <li>Close Memory Lane, then click <b>Download it</b>. This opens the Memory Lane download page. Click <b>Download Memory Lane</b>, choose <b>Open</b>, and follow the steps.</li>

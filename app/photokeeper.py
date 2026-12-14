@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.15.0"
+VERSION = "2.15.1"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -2811,6 +2811,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(check_for_update())
         if u.path == "/api/alive":      # lets a second launch find the copy that is already open
             return self._send({"app": APP_NAME, "version": VERSION})
+        if u.path.startswith("/guide/") and u.path.endswith(".jpg"):   # pictures for the User guide
+            name = u.path[len("/guide/"):]
+            f = UI_FILE.with_name("guide") / name
+            if "/" in name or "\\" in name or not f.is_file():
+                return self._send(b"", 404, "image/jpeg")
+            return self._send(f.read_bytes(), 200, "image/jpeg", cache=True)
         if u.path == "/favicon.ico":
             return self._send(b"", 204, "image/x-icon")
         if u.path == "/":

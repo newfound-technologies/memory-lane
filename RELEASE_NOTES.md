@@ -1,4 +1,4 @@
-**What's new:** Now "free for family and friends", with a short test-version notice in the installer, Settings and the User guide.
+**What's new:** The User guide now has screenshots, plus a new Automatic runs section. An illustrated Install & Quick-Start Guide (PDF) is on the download page.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.
