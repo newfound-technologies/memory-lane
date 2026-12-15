@@ -1,3 +1,4 @@
+**What's new:** On the People page, click any face to see the whole photo it came from.
 **What's new:** Third-party software notices page (Settings > About this test version), and Setup now removes a research-only face file Memory Lane never used.
 **What's new:** Rotate photos. Click a photo and use Rotate left / Rotate right, or select many photos and rotate them together. Only the library copy is turned; your originals are never changed.
 **What's new:** Live Photos. A motion clip now joins the photo it came with (same file name): one photo with a Live badge and a Play motion button, instead of a separate video.

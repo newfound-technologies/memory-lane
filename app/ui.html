@@ -296,6 +296,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
   .card,.tile,.guide details,.wzstep,#rvBody .rvs,#jobbar .in,.wzbox{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
   .side{background:var(--navy);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media print{body{background:#fff}.card,.tile{background:#fff;box-shadow:none}}
+.fclick{cursor:zoom-in}
 </style>
 </head>
 <body>
@@ -551,6 +552,9 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li><b>Yellow 📍 and a town</b>: where the photo was taken, found from the photo or typed in by you.</li>
           <li>Use the <b>Finished or not</b> list to show only the photos you have not sorted yet.</li>
           <li>Take the tag off a blue photo and the blue ✓ goes away too, unless it still has another tag, a name, or you marked it done.</li></ul></div></details>
+        <details><summary>See the whole photo behind a face</summary><div class="gb"><ul>
+          <li>On the <b>People</b> page, click any small face picture. The whole photo opens so you can see who is with them and decide who to name.</li>
+          <li>Click <b>See photos</b> to browse every photo in a face group.</li></ul></div></details>
         <details><summary>Turn a photo the right way up</summary><div class="gb"><ul>
           <li>Click a photo, then click <b>Rotate left</b> or <b>Rotate right</b>. To turn many at once, click <b>Select photos</b>, tick them, then use the <b>Rotate</b> buttons.</li>
           <li>Only the copy in your library is turned. Your original photo is never changed.</li>
@@ -877,8 +881,9 @@ async function initPhotos(){
     sel.value=v.v;items=[]}
   await refreshTagList();trashCount();
   if(!items.length)await search(true);
+  if(autoOpenLb){autoOpenLb=false;if(items.length)openLb(0)}
 }
-let pendingPerson=null,smallMode=false,loadingMore=false;
+let autoOpenLb=false,pendingPerson=null,smallMode=false,loadingMore=false;
 function setSmall(on){smallMode=on;$('photos').classList.toggle('small',on);$('btnSize').textContent=on?'Larger pictures':'Small pictures'}
 function browseAll(kind){setSmall(true);openPhotosFor('','');$('catsel').value=kind;if(kind&&$('catsel').value!==kind){$('catsel').innerHTML='<option value="">All kinds</option><option value="'+kind+'">'+kind+'</option>';$('catsel').value=kind}}
 window.addEventListener('scroll',async()=>{
@@ -989,6 +994,7 @@ async function rvAct(a){const r=window._rv;if(!r)return;
 async function rvAll(a,n){if(!confirm((a==='delete_all'?'Delete all '+n+' set-aside copies?\nThey go to the Trash folder and can be restored.':'Keep all '+n+' set-aside photos as normal photos?')))return;
   const res=await api('/api/review/act',{action:a});if(res.error){toast(res.error);return}
   toast(a==='delete_all'?'Deleted '+res.moved+' copies':'Kept '+res.kept+' photos');loadReview(0);trashCount()}
+function viewFace(f){autoOpenLb=true;openPhotosFor('face:'+f,'This photo')}
 function viewGroup(id){openPhotosFor('group:'+id,'Face group #'+id)}
 function clickPhoto(i){const x=items[i];if(!x)return;
   if(!selMode){openLb(i);return}
@@ -1184,11 +1190,11 @@ async function loadPeople(){pdata=await api('/api/people');
   renderPeople()}
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&/\/api\/thumb\?/.test(i.src)&&!i.dataset.nopv){const u=i.src;i.dataset.nopv='1';i.onerror=null;i.src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'%3E%3Crect width='300' height='300' fill='%23dfe6ee'/%3E%3Crect x='95' y='85' width='110' height='84' rx='10' fill='none' stroke='%239aaabd' stroke-width='8'/%3E%3Ccircle cx='128' cy='112' r='9' fill='%239aaabd'/%3E%3Cpath d='M100 160l32-30 24 22 18-16 32 24' fill='none' stroke='%239aaabd' stroke-width='8' stroke-linejoin='round'/%3E%3Ctext x='150' y='214' font-family='Segoe UI,Arial' font-size='19' font-weight='600' text-anchor='middle' fill='%237a8aa0'%3EPreview not available%3C/text%3E%3Ctext x='150' y='240' font-family='Segoe UI,Arial' font-size='15' text-anchor='middle' fill='%237a8aa0'%3ETap to see why%3C/text%3E%3C/svg%3E";fetch(u).then(r=>r.json()).then(j=>{i.title=j.error||'';i.dataset.why=j.error||'';if(j.error&&i.closest&&i.closest('#lb'))toast(j.error)}).catch(()=>{})}},true);
 document.addEventListener('error',e=>{const i=e.target;if(i&&i.tagName==='IMG'&&/\/api\/face\?/.test(i.src)){i.onerror=null;i.src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 112 112'%3E%3Crect width='112' height='112' fill='%23dfe6ee'/%3E%3Ccircle cx='56' cy='44' r='20' fill='%23b4c2d2'/%3E%3Cpath d='M18 112c4-28 20-40 38-40s34 12 38 40z' fill='%23b4c2d2'/%3E%3C/svg%3E"}},true);
-function faceStripX(ids){return '<div class="faces">'+(ids||[]).slice(0,4).map(f=>`<span class="fw"><img loading="lazy" src="/api/face?id=${f}&tok=${T}" alt=""><b class="fx" title="This is not a face / remove it" onclick="delFace(${f})">✕</b></span>`).join('')+'</div>'}
+function faceStripX(ids){return '<div class="faces">'+(ids||[]).slice(0,4).map(f=>`<span class="fw"><img loading="lazy" class="fclick" src="/api/face?id=${f}&tok=${T}" alt="" title="Click to see the whole photo" onclick="viewFace(${f})"><b class="fx" title="This is not a face / remove it" onclick="delFace(${f})">✕</b></span>`).join('')+'</div>'}
 async function delFace(f){const r=await api('/api/people/delete_face',{face:f});if(r.error){toast(r.error);return}toast('Face removed');loadPeople()}
 async function trashGroup(id,n){if(!confirm('Move the '+n+' photo'+(n===1?'':'s')+' in this group to the Trash folder?\n\nYou can restore them from Photos → Deleted photos. Your original folders are not touched.'))return;
   const r=await api('/api/people/trash_group',{cluster:id});if(r.error){toast(r.error);return}toast('Deleted '+r.moved+' photo'+(r.moved===1?'':'s'));loadPeople();trashCount()}
-function faceStrip(ids){return '<div class="faces">'+(ids||[]).slice(0,4).map(f=>`<img loading="lazy" src="/api/face?id=${f}&tok=${T}" alt="">`).join('')+'</div>'}
+function faceStrip(ids){return '<div class="faces">'+(ids||[]).slice(0,4).map(f=>`<img loading="lazy" class="fclick" src="/api/face?id=${f}&tok=${T}" alt="" title="Click to see the whole photo" onclick="viewFace(${f})">`).join('')+'</div>'}
 function renderPeople(){
   $('seg-todo').classList.toggle('on',ptab==='todo');$('seg-named').classList.toggle('on',ptab==='named');
   const d=pdata;if(!d||d.empty){$('peopleBody').innerHTML='<div class="card empty"><b>No library yet</b>Run “Organize everything” on the Home page first.</div>';return}

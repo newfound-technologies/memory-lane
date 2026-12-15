@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.19.0"
+VERSION = "2.20.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -717,6 +717,13 @@ class Catalog:
             except ValueError:
                 gid = -1
             in_group = {r[0] for r in self.db.execute("SELECT sha FROM faces WHERE cluster=?", (gid,))}
+            person = ""
+        elif person.startswith("face:"):          # the one photo a single face came from
+            try:
+                fid = int(person[5:])
+            except ValueError:
+                fid = -1
+            in_group = {r[0] for r in self.db.execute("SELECT sha FROM faces WHERE id=?", (fid,))}
             person = ""
         place_by = {r[0]: r[1] for r in self.db.execute("SELECT sha, place FROM files WHERE place IS NOT NULL AND place != ''")}
         tags_by = {}
