@@ -1,0 +1,29 @@
+MEMORY LANE - THIRD-PARTY NOTICES
+Memory Lane is (c) 2026 Scott Arnett. All rights reserved. It uses the open-source
+software and data listed below. Each keeps its own license and copyright.
+Memory Lane downloads most of these parts to your own computer when you install it.
+
+PROGRAMS AND LIBRARIES
+- Python (Python Software Foundation License)
+- Pillow - image handling (MIT-CMU license)
+- numpy (BSD license)
+- onnxruntime (MIT license)
+- fastembed (Apache License 2.0) - runs the smart-tag (AI) model on this computer
+- huggingface_hub, tokenizers (Apache License 2.0)
+- dlib / dlib-bin - face finding (Boost Software License 1.0)
+- face_recognition_models - face model files (public domain / CC0 as published by dlib)
+- reverse_geocoder - turns photo locations into place names (LGPL; used as a separate
+  add-on that you can replace)
+- pillow-heif - opens iPhone (HEIC) pictures. Its Windows build includes libheif and
+  libde265 (LGPL v3) and x265 (GPL v2). It is downloaded to this computer at install
+  time and is not changed by Memory Lane.
+
+MODELS AND DATA
+- CLIP ViT-B/32 image and text models, packaged for fastembed by Qdrant (MIT license)
+- GeoNames place data included with reverse_geocoder (Creative Commons Attribution 4.0).
+  Place data (c) GeoNames, https://www.geonames.org
+- Great Vibes font (SIL Open Font License 1.1) - license text in GreatVibes-OFL.txt
+
+Memory Lane is provided as is, without warranty. Full license texts for each part are
+included with that part in the program folder, or at the project's own web page.
+Questions: support@newfoundtechnology.com

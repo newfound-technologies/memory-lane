@@ -82,6 +82,10 @@ foreach ($o in $optional) {
     if ($LASTEXITCODE -ne 0) { Say ("NOTE: " + $o[1] + " could not be installed. The rest of Memory Lane still works. Run Setup again later to retry.") }
 }
 
+# Remove a research-only face file that comes inside the face package. Memory Lane never uses it.
+Get-ChildItem -Path (Join-Path $InstallDir "venv") -Recurse -Filter "shape_predictor_68_face_landmarks.dat" -ErrorAction SilentlyContinue |
+    ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
+
 Say "Checking everything..."
 & $vpy (Join-Path $app "photokeeper.py") --check 2>&1 | ForEach-Object { Say $_ }
 exit 0

@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.18.0"
+VERSION = "2.19.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -3097,6 +3097,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(UPDATE)
         if u.path == "/api/alive":      # lets a second launch find the copy that is already open
             return self._send({"app": APP_NAME, "version": VERSION})
+        if u.path == "/notices.txt":     # third-party software notices
+            f = UI_FILE.with_name("licenses") / "THIRD-PARTY-NOTICES.txt"
+            if not f.is_file():
+                return self._send(b"", 404, "text/plain")
+            return self._send(f.read_bytes(), 200, "text/plain; charset=utf-8")
         if u.path.startswith("/guide/") and u.path.endswith(".jpg"):   # pictures for the User guide
             name = u.path[len("/guide/"):]
             f = UI_FILE.with_name("guide") / name
