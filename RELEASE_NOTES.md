@@ -1,3 +1,4 @@
+**What's new:** Rotate photos. Click a photo and use Rotate left / Rotate right, or select many photos and rotate them together. Only the library copy is turned; your originals are never changed.
 **What's new:** Live Photos. A motion clip now joins the photo it came with (same file name): one photo with a Live badge and a Play motion button, instead of a separate video.
 
 **To install**

@@ -403,6 +403,8 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <button class="btn ghost normalOnly" style="margin:0" onclick="bulkTag('remove')">Remove tag</button>
           <label class="normalOnly" id="swapWrap" hidden style="display:none;align-items:center;gap:6px;font-size:16px"><input type="checkbox" id="swapChk" checked> <span id="swapTxt"></span></label>
           <button class="btn ghost normalOnly" style="margin:0" onclick="markDone(true)" title="Mark these photos as finished without changing them">Mark done</button>
+          <button class="btn ghost normalOnly" style="margin:0" onclick="rotateSel(-90)" title="Turn the selected photos a quarter turn to the left">⟲ Rotate left</button>
+          <button class="btn ghost normalOnly" style="margin:0" onclick="rotateSel(90)" title="Turn the selected photos a quarter turn to the right">⟳ Rotate right</button>
           <button class="btn ghost normalOnly" style="margin:0" onclick="toggleRn()">Rename…</button>
           <button class="btn ghost normalOnly" style="margin:0" onclick="toggleMv()">Move to folder…</button>
           <button class="btn primary normalOnly" id="btnKind" style="margin:0" onclick="moveKind()">Move to Photos</button>
@@ -549,6 +551,10 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li><b>Yellow 📍 and a town</b>: where the photo was taken, found from the photo or typed in by you.</li>
           <li>Use the <b>Finished or not</b> list to show only the photos you have not sorted yet.</li>
           <li>Take the tag off a blue photo and the blue ✓ goes away too, unless it still has another tag, a name, or you marked it done.</li></ul></div></details>
+        <details><summary>Turn a photo the right way up</summary><div class="gb"><ul>
+          <li>Click a photo, then click <b>Rotate left</b> or <b>Rotate right</b>. To turn many at once, click <b>Select photos</b>, tick them, then use the <b>Rotate</b> buttons.</li>
+          <li>Only the copy in your library is turned. Your original photo is never changed.</li>
+          <li>iPhone (HEIC) photos are saved as a JPEG when you rotate them. A rotated photo's faces are found again the next time you click <b>Find people</b>.</li></ul></div></details>
         <details><summary>Live Photos (photos that move)</summary><div class="gb"><ul>
           <li>Some phones save a short motion clip with a photo. Memory Lane matches the clip to its photo by file name, so you see one photo with a <b>&#9673; Live</b> badge instead of a separate video.</li>
           <li>Click the photo, then click <b>Play motion</b> to watch it move.</li>
@@ -642,7 +648,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
     <div class="info"><h3 id="lbdate"></h3><div id="lbplace" class="small" style="margin:-4px 0 6px;color:#d8e4f2"></div><div class="row" style="margin:4px 0 8px;align-items:center;gap:8px;flex-wrap:nowrap"><input type="text" id="lbPlaceIn" maxlength="80" placeholder="Type where this was taken…" style="padding:7px 10px;font-size:15px;min-width:0;flex:1" onkeydown="if(event.key==='Enter')lbSavePlace()"><button class="btn light" style="margin:0;padding:7px 12px;font-size:14px" onclick="lbSavePlace()">Save place</button></div><div id="lbtags" class="chips" style="margin:6px 0"></div>
       <div class="row" style="margin:6px 0 10px"><input type="text" id="lbNew" list="tagnames" placeholder="Add a tag…" style="padding:9px 12px;font-size:16px" onkeydown="if(event.key==='Enter')lbAddTag()"><button class="btn light" style="margin:0;padding:9px 16px" onclick="lbAddTag()">Add</button></div><div id="lbppl" style="margin-top:8px"></div><div id="lbfaces" style="margin:8px 0"></div>
       <div id="lbAddBox" class="row" style="margin:6px 0 4px;align-items:center;gap:8px;flex-wrap:nowrap"><span class="combo" style="flex:1"><input type="text" list="names" id="lbAddWho" placeholder="Add another person…" style="padding:7px 10px;font-size:15px;min-width:0" onkeydown="if(event.key==='Enter')lbAddPerson()"><button type="button" class="cbtn" tabindex="-1" title="Choose a name" onclick="openCombo('lbAddWho')">▾</button></span><button class="btn light" style="margin:0;padding:7px 12px;font-size:14px" onclick="lbAddPerson()">Add</button></div><div class="row" style="margin:6px 0 10px"><input type="text" id="lbName" placeholder="File name" style="padding:9px 12px;font-size:16px" onkeydown="if(event.key==='Enter')lbRename()"><button class="btn light" style="margin:0;padding:9px 16px" onclick="lbRename()">Rename file</button></div><div class="path" id="lbpath"></div>
-    <button class="btn light" id="lbMotion" style="margin:0 8px 0 0;display:none" onclick="lbPlayMotion()">▶ Play motion</button><button class="btn light" style="margin:0" onclick="showInFolder()">Show in folder</button>
+    <button class="btn light" id="lbRotL" style="margin:0 8px 0 0" onclick="lbRotate(-90)" title="Rotate left">⟲ Rotate left</button><button class="btn light" id="lbRotR" style="margin:0 8px 0 0" onclick="lbRotate(90)" title="Rotate right">⟳ Rotate right</button><button class="btn light" id="lbMotion" style="margin:0 8px 0 0;display:none" onclick="lbPlayMotion()">▶ Play motion</button><button class="btn light" style="margin:0" onclick="showInFolder()">Show in folder</button>
     <button class="btn light" id="lbDel" style="margin:8px 0 0" onclick="lbDelete()">Delete photo</button></div></div>
 </div>
 <div class="toast" id="toast"></div>
@@ -897,7 +903,7 @@ async function search(reset){
   if(!total){$('photos').innerHTML='<div class="empty" style="grid-column:1/-1"><b>'+(trashMode?'The trash is empty':'Nothing found')+'</b>'+(trashMode?'Photos you delete show up here until you empty the trash.':'Try a different word, a year, or clear the person filter.')+'</div>'}
   else $('photos').insertAdjacentHTML('beforeend',r.items.map((x,i)=>{
     const vid=x.category==='Videos';const cap=capText(x);
-    return `<button class="ph${sel.has(x.id)?' sel':''}" data-i="${base+i}" title="${esc(x.path.split(/[\\/]/).pop())}" onclick="clickPhoto(${base+i})">`+badge(x)+(vid?`<div class="vid">▶<span>Video</span></div><video class="vp" muted loop playsinline preload="none" data-src="/api/video?p=${encodeURIComponent(x.path)}&tok=${T}"></video><span class="vbadge">▶ Video</span>`:`<img loading="lazy" src="/api/thumb?p=${encodeURIComponent(x.path)}&tok=${T}" alt="">`)+`<div class="cap"><b class="fn">${esc(baseName(x.path).replace(/\.[^.]*$/,''))}</b><span class="cd">${esc(cap)}</span></div></button>`}).join(''));
+    return `<button class="ph${sel.has(x.id)?' sel':''}" data-i="${base+i}" title="${esc(x.path.split(/[\\/]/).pop())}" onclick="clickPhoto(${base+i})">`+badge(x)+(vid?`<div class="vid">▶<span>Video</span></div><video class="vp" muted loop playsinline preload="none" data-src="/api/video?p=${encodeURIComponent(x.path)}&tok=${T}"></video><span class="vbadge">▶ Video</span>`:`<img loading="lazy" src="/api/thumb?p=${encodeURIComponent(x.path)}&tok=${T}&v=${thumbV}" alt="">`)+`<div class="cap"><b class="fn">${esc(baseName(x.path).replace(/\.[^.]*$/,''))}</b><span class="cd">${esc(cap)}</span></div></button>`}).join(''));
   $('more').style.display=offset<total?'inline-flex':'none';wireVideos();
 }
 
@@ -1055,11 +1061,24 @@ function renderMgr(tags){$('tagmgrBody').innerHTML=tags.length?tags.map(x=>`<div
   <button class="btn ghost" style="margin:0;padding:8px 14px;font-size:15px" onclick="deleteTag('${esc(x.tag).replace(/'/g,"\\'")}')">Delete</button></div>`).join(''):'<p class="small">No tags yet.</p>'}
 async function renameTag(t){const n=prompt('Rename “'+t+'” to:',t);if(n===null||!n.trim())return;await api('/api/tags/rename',{old:t,new:n});items=[];await refreshTagList();search(true)}
 async function deleteTag(t){if(!confirm('Remove the tag “'+t+'” from every photo? The photos are not deleted.'))return;await api('/api/tags/delete',{tag:t});items=[];await refreshTagList();search(true)}
+let thumbV=0;
+async function applyRotate(ids,deg){const r=await api('/api/rotate',{ids,deg});
+  if(r.error){toast(r.error);return null}
+  thumbV++;
+  Object.entries(r.moved||{}).forEach(([old,m])=>{const k=items.findIndex(z=>z.id===old);if(k>=0){items[k].id=m.id;items[k].path=m.path;items[k].category=m.category}if(sel.has(old)){sel.delete(old);sel.add(m.id)}});
+  const aff=new Set(ids.map(o=>(r.moved&&r.moved[o])?r.moved[o].id:o));
+  items.forEach((z,k)=>{if(aff.has(z.id)){const im=document.querySelector(`.ph[data-i="${k}"] img`);if(im)im.src=`/api/thumb?p=${encodeURIComponent(z.path)}&tok=${T}&v=${thumbV}`}});
+  if(r.failed)toast((r.errors&&r.errors[0])||'Some pictures could not be rotated.');
+  return r}
+async function lbRotate(deg){const x=items[lbi];if(!x)return;const r=await applyRotate([x.id],deg);if(r&&r.done){$('lbimg').src=`/api/thumb?p=${encodeURIComponent(items[lbi].path)}&s=lg&tok=${T}&v=${thumbV}`}}
+async function rotateSel(deg){if(!sel.size){toast('Click some photos first.');return}
+  const ids=[...sel];toast('Rotating '+ids.length+' photo'+(ids.length>1?'s':'')+'...');const r=await applyRotate(ids,deg);if(r&&r.done)toast('Rotated '+r.done+' photo'+(r.done>1?'s':'')+'.')}
 function lbPlayMotion(){const x=items[lbi];if(!x||!x.clip)return;const v=$('lbvid');v.style.display='';$('lbimg').style.display='none';
   v.onended=()=>{v.style.display='none';$('lbimg').style.display=''};v.src=`/api/video?p=${encodeURIComponent(x.clip)}&tok=${T}`;v.play().catch(()=>{})}
 function openLb(i){lbi=i;const x=items[i];if(!x)return;$('lb').classList.add('on');{const v=$('lbvid');v.pause();v.onended=null;if(x.category==='Videos'){v.style.display='';v.src=`/api/video?p=${encodeURIComponent(x.path)}&tok=${T}`}else{v.style.display='none';v.removeAttribute('src');v.load()}}
-  $('lbimg').style.display=x.category==='Videos'?'none':'';if(x.category!=='Videos')$('lbimg').src=`/api/thumb?p=${encodeURIComponent(x.path)}&s=lg&tok=${T}`;
+  $('lbimg').style.display=x.category==='Videos'?'none':'';if(x.category!=='Videos')$('lbimg').src=`/api/thumb?p=${encodeURIComponent(x.path)}&s=lg&tok=${T}&v=${thumbV}`;
   $('lbMotion').style.display=(x.clip&&!trashMode)?'':'none';
+  $('lbRotL').style.display=$('lbRotR').style.display=(x.category==='Videos'||trashMode)?'none':'';
   $('lbdate').textContent=x.taken||'Undated';
   $('lbplace').innerHTML=x.place?`📍 ${esc(x.place)} · <a href="https://www.google.com/maps/search/${encodeURIComponent(x.place)}" target="_blank" rel="noopener" style="color:#9fd4da">Show on map</a>`:'';
   $('lbPlaceIn').value=x.place||'';

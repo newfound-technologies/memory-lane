@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.17.0"
+VERSION = "2.18.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -285,6 +285,7 @@ class Catalog:
                 sha TEXT, cluster INTEGER, PRIMARY KEY(sha, cluster));
             CREATE TABLE IF NOT EXISTS reviewed(sha TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS live(photo_sha TEXT PRIMARY KEY, clip_sha TEXT);
+            CREATE TABLE IF NOT EXISTS rotated(sha TEXT PRIMARY KEY);
             CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, started TEXT, finished TEXT, n INTEGER, seen INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS renames(
                 id INTEGER PRIMARY KEY, batch INTEGER, sha TEXT, old_rel TEXT, new_rel TEXT,
@@ -1710,6 +1711,134 @@ def trash_photos(dest, ids):
         cat.close()
 
 
+# --------------------------------------------------------------------------
+# rotate photos (changes only the library copy, never the original)
+# --------------------------------------------------------------------------
+def _rotate_file(path, deg):
+    """Rotate the pixels of one image file. deg: 90 = clockwise, -90 = counter-clockwise, 180."""
+    from PIL import ImageOps
+    path = Path(path)
+    if path.suffix.lower() == ".gif":
+        raise ValueError("animated GIF pictures cannot be rotated")
+    st = path.stat()
+    with Image.open(path) as im:
+        fmt = im.format
+        icc = im.info.get("icc_profile")
+        exif = None
+        try:
+            exif = im.getexif()
+            for ifd in (0x8769, 0x8825):
+                try:
+                    exif.get_ifd(ifd)
+                except Exception:
+                    pass
+            if 0x0112 in exif:
+                exif[0x0112] = 1             # the pixels will be upright
+        except Exception:
+            exif = None
+        up = ImageOps.exif_transpose(im)
+        up.load()
+    T = Image.Transpose
+    out = up.transpose({90: T.ROTATE_270, -90: T.ROTATE_90, 180: T.ROTATE_180}[deg])
+    kw = {}
+    if fmt == "JPEG":
+        out = out.convert("RGB")
+        kw = {"quality": 95, "optimize": True}
+        if exif is not None:
+            kw["exif"] = exif
+    if icc:
+        kw["icc_profile"] = icc
+    tmp = path.with_name(path.name + ".rotating")
+    try:
+        try:
+            out.save(tmp, format=fmt, **kw)
+        except Exception:
+            kw.pop("exif", None)               # the picture matters more than extra metadata
+            out.save(tmp, format=fmt, **kw)
+        if tmp.stat().st_size < 500:
+            raise IOError("the rotated picture looks empty")
+        os.utime(tmp, (st.st_atime, st.st_mtime))
+        os.replace(tmp, path)
+    finally:
+        try:
+            if tmp.exists():
+                tmp.unlink()
+        except Exception:
+            pass
+
+
+def rotate_photos(dest, ids, deg):
+    dest = Path(dest).expanduser()
+    if not HAVE_PIL:
+        return {"error": "The Pillow add-on is missing, so pictures can't be rotated. Run Memory Lane Setup again."}
+    deg = {90: 90, -90: -90, 270: -90, 180: 180, -180: 180}.get(int(deg or 0))
+    if deg is None:
+        return {"error": "Choose rotate left, rotate right or turn around."}
+    cat = Catalog(dest)
+    done = failed = 0
+    moved, errors = {}, []
+    try:
+        for i in ids:
+            r = cat.db.execute("SELECT rel_path, category, taken, taken_src, phash, size, tagged FROM files "
+                               "WHERE sha=? AND converted=0", (i,)).fetchone()
+            if not r:
+                continue
+            rel, category, taken, tsrc, ph, size, tagged = r
+            cur_id, cur_rel = i, rel
+            try:
+                if category == "Videos":
+                    raise ValueError("videos cannot be rotated")
+                if category == HEIC_FOLDER:
+                    # iPhone (HEIC) pictures are turned into a JPEG first, because a rotated copy is saved as JPEG
+                    if not HAVE_HEIF:
+                        raise ValueError("the HEIC add-on is not working, so this iPhone picture cannot be rotated")
+                    hc = HeicConverter(dest)
+                    parts = Path(rel).parts
+                    sub = Path(*parts[2:-1]) if len(parts) > 3 else Path()
+                    target = unique_target(dest / "Library" / "Photos" / sub, Path(rel).stem + ".jpg", hc.reserved)
+                    err = hc._convert((dest / rel, target))
+                    if err is not None:
+                        raise err
+                    jkey = "jpg:" + i
+                    cat.db.execute(
+                        "INSERT OR IGNORE INTO files(sha,rel_path,orig_path,taken,taken_src,category,"
+                        "phash,size,added,tagged) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                        (jkey, str(target.relative_to(dest)), str(dest / rel), taken, tsrc, "Photos", ph,
+                         target.stat().st_size, dt.datetime.now().isoformat(timespec="seconds"), tagged))
+                    cat.db.execute("UPDATE tags SET sha=? WHERE sha=?", (jkey, i))
+                    cat.db.execute("UPDATE live SET photo_sha=? WHERE photo_sha=?", (jkey, i))
+                    cat.db.execute("UPDATE files SET converted=1 WHERE sha=?", (i,))
+                    cur_id, cur_rel = jkey, str(target.relative_to(dest))
+                    moved[i] = {"id": cur_id, "path": cur_rel, "category": "Photos"}
+                path = dest / cur_rel
+                if not path.is_file():
+                    raise ValueError("the picture is not in the library folder")
+                _rotate_file(path, deg)
+                # forget what depended on the old orientation
+                for fid, in cat.db.execute("SELECT id FROM faces WHERE sha=?", (cur_id,)).fetchall():
+                    try:
+                        (lib_dir(dest) / "faces" / f"{fid}.jpg").unlink()
+                    except OSError:
+                        pass
+                cat.db.execute("DELETE FROM faces WHERE sha=?", (cur_id,))
+                cat.db.execute("UPDATE files SET faced=0, size=? WHERE sha=?", (path.stat().st_size, cur_id))
+                cat.db.execute("INSERT OR IGNORE INTO rotated(sha) VALUES(?)", (cur_id,))
+                for sz in ("sm", "lg"):
+                    try:
+                        (lib_dir(dest) / "thumbs" / sz / (hashlib.sha1(cur_rel.encode("utf-8", "ignore")).hexdigest() + ".jpg")).unlink()
+                    except OSError:
+                        pass
+                done += 1
+            except Exception as e:
+                failed += 1
+                if len(errors) < 3:
+                    errors.append(f"{Path(rel).name}: {str(e)[:100]}")
+        cat.commit()
+        return {"done": done, "failed": failed, "moved": moved, "errors": errors}
+    finally:
+        cat.close()
+
+
 def restore_trash(dest, ids=None):
     dest = Path(dest).expanduser()
     cat = Catalog(dest)
@@ -2303,6 +2432,8 @@ class Verifier:
         rel, converted, size = row
         if converted == 2:
             return True, ""  # you deleted this from the library on purpose
+        if cat.db.execute("SELECT 1 FROM rotated WHERE sha=?", (key,)).fetchone():
+            return True, ""  # you rotated this photo, so it no longer matches the original byte for byte
         lib_file = self.dest / rel
         if not lib_file.exists():
             if converted:
@@ -3308,6 +3439,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/trash_restore":
                 return self._send(restore_trash(dest, None if body.get("all") else ids))
             return self._send(empty_trash(dest))
+        if path == "/api/rotate":
+            if STATE["running"]:
+                return self._send({"error": "A job is running. Please wait for it to finish."})
+            if not dest or not catalog_exists(dest) or library_missing(dest):
+                return self._send({"error": "No library yet."})
+            return self._send(rotate_photos(dest, [str(i) for i in body.get("ids", [])][:2000], body.get("deg", 0)))
         if path == "/api/kind":
             if STATE["running"]:
                 return self._send({"error": "A job is running. Please wait for it to finish."})
