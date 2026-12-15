@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.16.0"
+VERSION = "2.17.0"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -245,6 +245,9 @@ def catalog_exists(dest):
             or _exists(sync / "catalog_backup.db"))
 
 
+_LIVE_DONE = set()
+
+
 class Catalog:
     def __init__(self, dest):
         self.dest = Path(dest).expanduser()
@@ -281,6 +284,7 @@ class Catalog:
             CREATE TABLE IF NOT EXISTS photo_people(
                 sha TEXT, cluster INTEGER, PRIMARY KEY(sha, cluster));
             CREATE TABLE IF NOT EXISTS reviewed(sha TEXT PRIMARY KEY);
+            CREATE TABLE IF NOT EXISTS live(photo_sha TEXT PRIMARY KEY, clip_sha TEXT);
             CREATE TABLE IF NOT EXISTS batches(id INTEGER PRIMARY KEY, started TEXT, finished TEXT, n INTEGER, seen INTEGER DEFAULT 0);
             CREATE TABLE IF NOT EXISTS renames(
                 id INTEGER PRIMARY KEY, batch INTEGER, sha TEXT, old_rel TEXT, new_rel TEXT,
@@ -304,6 +308,57 @@ class Catalog:
         if "manual" not in tcols:
             self.db.execute("ALTER TABLE tags ADD COLUMN manual INTEGER DEFAULT 0")
         self.db.commit()
+
+    # --- Live Photos / motion photos: a photo and its short clip share a file name
+    LIVE_CLIP_EXT = (".mp4", ".mov", ".m4v")
+    LIVE_MAX_BYTES = 30 * 1024 * 1024
+
+    def link_live(self):
+        """Pair each short motion clip with the photo it came with (same folder, same file name),
+        hide the clip from the Videos list, and remember the link. Returns how many were linked."""
+        clips = [(sha, orig) for sha, orig, size in self.db.execute(
+            "SELECT sha, orig_path, size FROM files WHERE converted=0 AND category='Videos'")
+            if size is not None and size <= self.LIVE_MAX_BYTES
+            and os.path.splitext(orig or "")[1].lower() in self.LIVE_CLIP_EXT
+            and not self.db.execute("SELECT 1 FROM live WHERE clip_sha=?", (sha,)).fetchone()]
+        if not clips:
+            return 0
+
+        def keyof(path):
+            d, n = os.path.split(path or "")
+            return (d.replace("\\", "/").lower(), os.path.splitext(n)[0].lower())
+        wanted = {keyof(orig) for _, orig in clips}
+        photo_at = {}
+        for sha, orig, conv, cat_, rel in self.db.execute(
+                "SELECT sha, orig_path, converted, category, rel_path FROM files "
+                "WHERE converted IN (0,1) AND category != 'Videos' AND category != '_Review'"):
+            ext = os.path.splitext(orig or "")[1].lower()
+            if ext not in IMAGE_EXT:
+                continue
+            k = keyof(orig)
+            if k not in wanted:
+                continue
+            if conv == 1:                      # an iPhone original that was already turned into a JPEG
+                j = self.db.execute("SELECT sha FROM files WHERE sha=? AND converted=0", ("jpg:" + sha,)).fetchone()
+                if not j:
+                    continue
+                sha = j[0]
+            photo_at.setdefault(k, sha)
+        n = 0
+        for sha, orig in clips:
+            ph = photo_at.get(keyof(orig))
+            if not ph:
+                continue
+            self.db.execute("INSERT OR REPLACE INTO live(photo_sha, clip_sha) VALUES(?,?)", (ph, sha))
+            self.db.execute("UPDATE files SET converted=3 WHERE sha=?", (sha,))
+            n += 1
+        self.db.commit()
+        return n
+
+    def live_clips(self):
+        """{photo sha: library path of its motion clip}"""
+        return {r[0]: r[1] for r in self.db.execute(
+            "SELECT l.photo_sha, f.rel_path FROM live l JOIN files f ON f.sha=l.clip_sha")}
 
     # --- filing
     def has(self, key):
@@ -670,6 +725,7 @@ class Catalog:
         for sha, t in self.db.execute("SELECT sha, tag FROM tags WHERE manual=1 ORDER BY score DESC"):
             manual_by.setdefault(sha, t)
         reviewed = {r[0] for r in self.db.execute("SELECT sha FROM reviewed")}
+        clip_by = self.live_clips()
         want = (tag or "").strip().lower()
         rows = self.db.execute(
             "SELECT sha, rel_path, taken, category FROM files WHERE converted = ? "
@@ -701,7 +757,7 @@ class Catalog:
                     out.append({"id": sha, "path": rel, "taken": (taken or "")[:10],
                                 "category": cat, "tags": tags, "people": ppl, "place": where,
                                 "done": 2 if ppl else (1 if (sha in manual_by or sha in reviewed) else 0),
-                                "mark": manual_by.get(sha, "")})
+                                "mark": manual_by.get(sha, ""), "clip": clip_by.get(sha, "")})
                 total += 1
         return {"items": out, "total": total}
 
@@ -710,9 +766,15 @@ class Catalog:
 
     def stats(self):
         q = lambda sql, *a: self.db.execute(sql, a).fetchone()[0]
+        if str(self.dest) not in _LIVE_DONE:
+            _LIVE_DONE.add(str(self.dest))
+            try:
+                self.link_live()
+            except Exception:
+                pass
         return {
             "photos": q("SELECT COUNT(*) FROM files WHERE converted=0 AND category IN ('Photos', ?, 'Screenshots')", HEIC_FOLDER),
-            "videos": q("SELECT COUNT(*) FROM files WHERE category='Videos'"),
+            "videos": q("SELECT COUNT(*) FROM files WHERE category='Videos' AND converted=0"),
             "review": q("SELECT COUNT(*) FROM files WHERE category='_Review' AND converted=0"),
             "heic_waiting": q("SELECT COUNT(*) FROM files WHERE category=? AND converted=0", HEIC_FOLDER),
             "tagged": q("SELECT COUNT(*) FROM files WHERE tagged=1 AND converted=0 AND category IN ('Photos', ?, 'Screenshots')", HEIC_FOLDER),
@@ -990,6 +1052,11 @@ class Organizer:
                     cat.commit()
                 done += len(chunk)
 
+        if cat and not self.dry:
+            try:
+                cat.link_live()
+            except Exception:
+                pass
         if cat:
             cat.close(backup=not self.dry)
         self.cb(phase="Done", done=total if not self.stop else done, total=total,
@@ -1133,6 +1200,7 @@ class HeicConverter:
                          tagged))
                     # tags move to the JPEG so each photo shows up once in search
                     cat.db.execute("UPDATE tags SET sha=? WHERE sha=?", (jkey, key))
+                    cat.db.execute("UPDATE live SET photo_sha=? WHERE photo_sha=?", (jkey, key))
                     cat.db.execute("UPDATE files SET converted=1 WHERE sha=?", (key,))
                     self.converted += 1
                 cat.commit()
@@ -1689,6 +1757,12 @@ def empty_trash(dest):
             try:
                 if p.exists() and TRASH_DIR.name in p.parts:
                     p.unlink()
+                for (crel,) in cat.db.execute("SELECT f.rel_path FROM live l JOIN files f ON f.sha=l.clip_sha "
+                                              "WHERE l.photo_sha=?", (sha,)).fetchall():
+                    cp = dest / crel
+                    if cp.exists() and cp.suffix.lower() in VIDEO_EXT and TRASH_DIR.name not in cp.parts:
+                        cp.unlink()
+                cat.db.execute("DELETE FROM live WHERE photo_sha=?", (sha,))
                 cat.db.execute("DELETE FROM trash WHERE sha=?", (sha,))
                 removed += 1
             except Exception:

@@ -1,4 +1,4 @@
-**What's new:** One-click updates. When a new version is ready, click Update now and Memory Lane downloads it, installs it, and reopens by itself.
+**What's new:** Live Photos. A motion clip now joins the photo it came with (same file name): one photo with a Live badge and a Play motion button, instead of a separate video.
 
 **To install**
 1. Download **Memory-Lane-Setup.exe** below (under Assets) and double-click it.
