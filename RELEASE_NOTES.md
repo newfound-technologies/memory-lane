@@ -1,3 +1,4 @@
+**What's new:** Delete a name from the people list: click the ✕ beside it, or right-click it.
 **What's new:** Faster look-alike review. Deleting or keeping many look-alikes now runs in small batches with a counter, and quick actions no longer copy the whole catalog to the library drive every time.
 **What's new:** On the People page, click any face to see the whole photo it came from.
 **What's new:** Third-party software notices page (Settings > About this test version), and Setup now removes a research-only face file Memory Lane never used.

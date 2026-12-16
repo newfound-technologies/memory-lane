@@ -297,6 +297,7 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
   .side{background:var(--navy);-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media print{body{background:#fff}.card,.tile{background:#fff;box-shadow:none}}
 .fclick{cursor:zoom-in}
+#cbpop .cbrow{display:flex;align-items:center}#cbpop .cbrow .cbi{flex:1}#cbpop .cbx{border:0;background:transparent;color:#9aa8b8;font-size:15px;padding:6px 10px;border-radius:8px;cursor:pointer}#cbpop .cbx:hover{background:#fbe9e7;color:#b3261e}#cbpop .cbhint{font-size:12px;color:#8393a6;padding:6px 12px 4px}
 </style>
 </head>
 <body>
@@ -552,6 +553,9 @@ pre.res{background:rgba(255,255,255,.6);border:1px solid var(--glass-edge)}
           <li><b>Yellow 📍 and a town</b>: where the photo was taken, found from the photo or typed in by you.</li>
           <li>Use the <b>Finished or not</b> list to show only the photos you have not sorted yet.</li>
           <li>Take the tag off a blue photo and the blue ✓ goes away too, unless it still has another tag, a name, or you marked it done.</li></ul></div></details>
+        <details><summary>Delete a name from the list</summary><div class="gb"><ul>
+          <li>Open any name list (click the small arrow in a person box). Click the <b>✕</b> beside a name, or right-click the name, to delete it.</li>
+          <li>The name is removed from its photos and the faces go back to <b>Who is this?</b>. No photos are deleted.</li></ul></div></details>
         <details><summary>See the whole photo behind a face</summary><div class="gb"><ul>
           <li>On the <b>People</b> page, click any small face picture. The whole photo opens so you can see who is with them and decide who to name.</li>
           <li>Click <b>See photos</b> to browse every photo in a face group.</li></ul></div></details>
@@ -1009,11 +1013,22 @@ let cbTarget=null;
 function openCombo(id){const inp=$(id),pop=$('cbpop');const names=[...$('names').options].map(o=>o.value);
   if(!names.length){toast('No names yet. Type one.');inp.focus();return}
   cbTarget=inp;const cur=inp.value.trim().toLowerCase();
-  pop.innerHTML=names.map(n=>`<button type="button" class="cbi${n.toLowerCase()===cur?' cur':''}" data-n="${esc(n)}">${esc(n)}</button>`).join('');
+  pop.innerHTML=names.map(n=>`<div class="cbrow"><button type="button" class="cbi${n.toLowerCase()===cur?' cur':''}" data-n="${esc(n)}">${esc(n)}</button><button type="button" class="cbx" data-n="${esc(n)}" title="Delete this name from the list">✕</button></div>`).join('')+'<div class="cbhint">Click ✕ (or right-click a name) to delete it</div>';cbInput=id;
   pop.style.display='block';const r=inp.getBoundingClientRect();pop.style.minWidth=Math.max(200,r.width)+'px';pop.style.left=Math.min(r.left,innerWidth-pop.offsetWidth-8)+'px';
   const h=pop.offsetHeight;pop.style.top=((r.bottom+4+h>innerHeight&&r.top>h+8)?r.top-h-4:r.bottom+4)+'px';
   const c=pop.querySelector('.cur');if(c)pop.scrollTop=Math.max(0,c.offsetTop-70)}
-document.addEventListener('click',e=>{const pop=$('cbpop');const b=e.target.closest&&e.target.closest('.cbi');
+let cbInput=null;
+async function deleteName(n){const pop=$('cbpop');pop.style.display='none';
+  const d=await api('/api/people');const g=(d.named||[]).find(x=>x.name.trim().toLowerCase()===n.trim().toLowerCase());
+  if(!g){toast('That name is not in the list any more.');return}
+  if(!confirm('Delete the name “'+g.name+'”?\n\nIt is removed from '+fmt(g.photos)+' photo'+(g.photos===1?'':'s')+'. The faces go back to “Who is this?” so you can name them again. Your photos are not deleted.'))return;
+  const r=await api('/api/people/name',{clusters:g.clusters,name:''});if(r&&r.error){toast(r.error);return}
+  const pr=await api('/api/people');$('names').innerHTML=(pr.named||[]).map(x=>`<option value="${esc(x.name)}">`).join('');
+  [...document.querySelectorAll('.combo input')].forEach(i=>{if(i.value.trim().toLowerCase()===g.name.trim().toLowerCase())i.value=''});
+  toast('Deleted the name “'+g.name+'”');if(location.hash==='#people')loadPeople()}
+document.addEventListener('contextmenu',e=>{const b=e.target.closest&&e.target.closest('#cbpop .cbi');if(b){e.preventDefault();deleteName(b.dataset.n)}});
+document.addEventListener('click',e=>{const x=e.target.closest&&e.target.closest('.cbx');if(x){e.stopPropagation();deleteName(x.dataset.n);return}
+  const pop=$('cbpop');const b=e.target.closest&&e.target.closest('.cbi');
   if(b&&cbTarget){cbTarget.value=b.dataset.n;cbTarget.dispatchEvent(new Event('input',{bubbles:true}));pop.style.display='none';cbTarget.focus();return}
   if(!(e.target.closest&&(e.target.closest('.cbtn')||e.target.closest('#cbpop'))))pop.style.display='none'});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('cbpop').style.display='none'});
