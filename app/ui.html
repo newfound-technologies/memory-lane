@@ -992,8 +992,12 @@ async function rvAct(a){const r=window._rv;if(!r)return;
   if(res.error){toast(res.error);return}
   toast(a==='delete_copy'?'Copy deleted':a==='delete_both'?'Both deleted':a==='keep_both'?'Both kept':'Done');loadReview(Math.min(rvOff,Math.max(0,r.total-2)));trashCount()}
 async function rvAll(a,n){if(!confirm((a==='delete_all'?'Delete all '+n+' set-aside copies?\nThey go to the Trash folder and can be restored.':'Keep all '+n+' set-aside photos as normal photos?')))return;
-  const res=await api('/api/review/act',{action:a});if(res.error){toast(res.error);return}
-  toast(a==='delete_all'?'Deleted '+res.moved+' copies':'Kept '+res.kept+' photos');loadReview(0);trashCount()}
+  let done=0,fail=0;const bar=$('rvBody');
+  for(;;){toast((a==='delete_all'?'Deleting ':'Keeping ')+done+' of '+n+'... please wait');
+    const res=await api('/api/review/act',{action:a,limit:40});if(res.error){toast(res.error);break}
+    const got=(a==='delete_all'?res.moved:res.kept)||0;done+=got;fail+=res.failed||0;
+    if(!res.left||!got||done>=n+50)break}
+  toast((a==='delete_all'?'Deleted ':'Kept ')+done+(a==='delete_all'?' copies':' photos')+(fail?' ('+fail+' could not be moved)':''));loadReview(0);trashCount()}
 function viewFace(f){autoOpenLb=true;openPhotosFor('face:'+f,'This photo')}
 function viewGroup(id){openPhotosFor('group:'+id,'Face group #'+id)}
 function clickPhoto(i){const x=items[i];if(!x)return;

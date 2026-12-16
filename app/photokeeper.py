@@ -45,7 +45,7 @@ except Exception:
 APP_NAME = "Memory Lane"
 DOWNLOAD_PAGE = "https://newfound-technologies.github.io/memory-lane/"
 UPDATE_REPO = "newfound-technologies/memory-lane"      # where new versions are published (GitHub Releases)
-VERSION = "2.20.0"
+VERSION = "2.20.1"
 
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".bmp",
              ".tif", ".tiff", ".webp"}
@@ -1678,6 +1678,20 @@ def sub_folders(dest):
 TRASH_DIR = Path("Library") / "_Trash"
 
 
+_LAST_BACKUP = {}
+
+
+def _backup_due(dest, every=300):
+    """Quick actions (delete, rotate, review) save the catalog backup at most every few minutes.
+    Copying the whole catalog to a network drive after every click made them crawl."""
+    k = str(dest)
+    now = time.time()
+    if now - _LAST_BACKUP.get(k, 0) >= every:
+        _LAST_BACKUP[k] = now
+        return True
+    return False
+
+
 def trash_photos(dest, ids):
     dest = Path(dest).expanduser()
     cat = Catalog(dest)
@@ -1715,7 +1729,7 @@ def trash_photos(dest, ids):
         cat.commit()
         return {"moved": moved, "failed": failed}
     finally:
-        cat.close()
+        cat.close(backup=_backup_due(dest))
 
 
 # --------------------------------------------------------------------------
@@ -1843,7 +1857,7 @@ def rotate_photos(dest, ids, deg):
         cat.commit()
         return {"done": done, "failed": failed, "moved": moved, "errors": errors}
     finally:
-        cat.close()
+        cat.close(backup=_backup_due(dest))
 
 
 def restore_trash(dest, ids=None):
@@ -1981,7 +1995,7 @@ def _promote(cat, dest, sha, category=None):
     return True
 
 
-def review_act(dest, action, sha="", match="", all_ids=False):
+def review_act(dest, action, sha="", match="", all_ids=False, limit=0):
     dest = Path(dest).expanduser()
     if action == "delete_copy":
         return trash_photos(dest, [sha])
@@ -1990,7 +2004,8 @@ def review_act(dest, action, sha="", match="", all_ids=False):
     cat = Catalog(dest)
     try:
         if action == "keep_all" or action == "keep_both":
-            ids = ([r[0] for r in cat.db.execute("SELECT sha FROM files WHERE category='_Review' AND converted=0")]
+            ids = ([r[0] for r in cat.db.execute("SELECT sha FROM files WHERE category='_Review' AND converted=0"
+                                                 + (f" LIMIT {int(limit)}" if limit else ""))]
                    if action == "keep_all" else [sha])
             n = 0
             for i in ids:
@@ -2000,7 +2015,8 @@ def review_act(dest, action, sha="", match="", all_ids=False):
                     mcat = m[0] if m else None
                 n += 1 if _promote(cat, dest, i, mcat) else 0
             cat.commit()
-            return {"kept": n}
+            left = cat.db.execute("SELECT COUNT(*) FROM files WHERE category='_Review' AND converted=0").fetchone()[0]
+            return {"kept": n, "left": left}
         if action == "keep_copy":       # keep the set-aside one, delete the library one
             mcat = None
             m = cat.db.execute("SELECT category FROM files WHERE sha=?", (match,)).fetchone()
@@ -2015,10 +2031,14 @@ def review_act(dest, action, sha="", match="", all_ids=False):
     if action == "delete_all":
         cat = Catalog(dest)
         try:
-            ids = [r[0] for r in cat.db.execute("SELECT sha FROM files WHERE category='_Review' AND converted=0")]
+            ids = [r[0] for r in cat.db.execute("SELECT sha FROM files WHERE category='_Review' AND converted=0"
+                                                + (f" LIMIT {int(limit)}" if limit else ""))]
+            left = cat.db.execute("SELECT COUNT(*) FROM files WHERE category='_Review' AND converted=0").fetchone()[0]
         finally:
             cat.close(backup=False)
-        return trash_photos(dest, ids)
+        res = trash_photos(dest, ids)
+        res["left"] = max(0, left - len(ids))
+        return res
     return {"error": "Unknown action."}
 
 
@@ -3439,7 +3459,8 @@ class Handler(BaseHTTPRequestHandler):
             if not dest or not catalog_exists(dest) or library_missing(dest):
                 return self._send({"error": "No library yet."})
             return self._send(review_act(dest, body.get("action", ""), str(body.get("id", "")),
-                                         str(body.get("match", ""))))
+                                         str(body.get("match", "")),
+                                         limit=min(int(body.get("limit", 0) or 0), 500)))
         if path in ("/api/trash", "/api/trash_restore", "/api/trash_empty"):
             if STATE["running"]:
                 return self._send({"error": "A job is running. Please wait for it to finish."})
